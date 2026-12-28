@@ -1,22 +1,17 @@
 // 咪咕悦看 - 自动签到（http-response 拦截 queryUserCurrencyClock.json）
-// 原理：App 打开福利中心 → 发 queryUserCurrencyClock.json（带新鲜 dSDaipTi）
-//       → 服务端下发 executeUrl（含短时效的防盗链 t token）
-//       → 本脚本拦截响应，提取 executeUrl，立即用 $httpClient 发起签到
-//       （t token 刚下发最新鲜，此时签到能过防盗链校验，不需要 dSDaipTi）
-// 放行原响应：$done({})（不改 body，App 界面不受影响）
+// 打开福利中心 → queryUserCurrencyClock.json 下发 executeUrl（含防盗链 t token）
+// → 本脚本拦截响应，提取 executeUrl，立即发起签到。
+// 签到接口校验的是 t token（防盗链），不需要 dSDaipTi（与碎片/抽奖不同）。
 
 const P = 'migu_yuekan_';
-const REF = 'https://n.cmread.com/nap/p/qdnew.jsp?hideAllTitleBar=1&titleTransparent=3&welfareIndex=1';
+const FALLBACK_REF = 'https://n.cmread.com/nap/p/qdnew.jsp?hideAllTitleBar=1&titleTransparent=3&welfareIndex=1';
 
 function run() {
   let body = '';
-  try {
-    body = $response ? ($response.body || '') : '';
-  } catch (e) {}
+  try { body = ($response && $response.body) || ''; } catch (e) {}
 
-  // 只处理签到日历接口
-  const url = ($request && $request.url) || '';
-  if (url.indexOf('queryUserCurrencyClock.json') < 0) {
+  const reqUrl = ($request && $request.url) || '';
+  if (reqUrl.indexOf('queryUserCurrencyClock.json') < 0) {
     $done({});
     return;
   }
@@ -27,10 +22,22 @@ function run() {
     executeUrl = (j.date && j.date.executeUrl) || null;
   } catch (e) {}
 
-  const cookie = ($request.headers && ($request.headers['Cookie'] || $request.headers['cookie'])) || '';
+  // Cookie：优先用 capture 缓存的完整 Cookie，其次用本次请求的 Cookie 头
+  const reqHeaders = ($request && $request.headers) || {};
+  const reqCookie = reqHeaders['Cookie'] || reqHeaders['cookie'] || '';
+  const cookie = reqCookie || $persistentStore.read(P + 'cookie') || '';
 
   if (!executeUrl) {
-    // 没拿到 executeUrl（可能已签到或接口异常），仍放行
+    // 拿不到 executeUrl（可能今日已签到 / body 被 gzip / 接口异常）——通知一下方便排查
+    let hint = '无 executeUrl';
+    try {
+      const j = JSON.parse(body);
+      if (j.code && j.code !== '200') hint += ' | code=' + j.code + ' ' + (j.msg || '');
+      else hint += ' | 可能今日已签到';
+    } catch (e) {
+      hint += ' | body 非 JSON: ' + String(body).slice(0, 60);
+    }
+    $notification.post('咪咕悦看·签到', '', hint);
     $done({});
     return;
   }
@@ -41,15 +48,16 @@ function run() {
 
   // 立即签到
   const fullUrl = executeUrl.indexOf('http') === 0 ? executeUrl : 'https://n.cmread.com' + executeUrl;
-  const ua = $persistentStore.read(P + 'ua') ||
-    ($request.headers && ($request.headers['User-Agent'] || $request.headers['user-agent'])) || '';
+  const ua = $persistentStore.read(P + 'ua') || reqHeaders['User-Agent'] || reqHeaders['user-agent'] || '';
+  const ref = reqHeaders['Referer'] || reqHeaders['referer'] || FALLBACK_REF;
 
   $httpClient.get({
     url: fullUrl,
     headers: {
       'User-Agent': ua,
       'Cookie': cookie,
-      'Referer': REF,
+      'Referer': ref,
+      'Origin': 'https://n.cmread.com',
       'x-requested-with': 'XMLHttpRequest',
       'accept': '*/*'
     },
@@ -62,17 +70,16 @@ function run() {
     } else {
       try {
         const j = JSON.parse(data);
-        const code = j.code || j.status || '';
+        const code = String(j.code || j.status || '');
         const msg = j.msg || j.message || '';
-        content = 'code=' + code + ' ' + msg;
-        if (String(code) === '200' || String(code) === '0') {
+        if (code === '200' || code === '0') {
           content = '签到成功 ✅ ' + msg;
           $persistentStore.write('done', P + 'sign_status');
         } else {
-          content = '签到结果: ' + msg + ' (code=' + code + ')';
+          content = msg + ' (code=' + code + ')';
         }
       } catch (e) {
-        content = String(data).slice(0, 120);
+        content = '响应: ' + String(data).slice(0, 150);
       }
     }
     $notification.post(title, '', content);
