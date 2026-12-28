@@ -1,0 +1,11 @@
+#!name = 咪咕悦看自动签到
+#!desc = 打开咪咕悦看自动抓取 Cookie 与签到 token，进入福利中心自动签到；另提供手动签到兜底脚本。领取动作需原生风控签名，仅签到可自动化。
+#!author = OpenMinis-pojia
+
+[Script]
+http-request ^https?://n\.cmread\.com/ script-path=migu_capture.js, requires-body=false, tag=咪咕悦看-抓凭证
+http-response ^https?://n\.cmread\.com/nap/f/ms\.activity\.currencyClockService/queryUserCurrencyClock\.json script-path=migu_autosign.js, requires-body=true, tag=咪咕悦看-自动签到
+cron "0 9 * * *" script-path=migu_sign.js, tag=咪咕悦看-签到兜底
+
+[MITM]
+hostname = n.cmread.com
