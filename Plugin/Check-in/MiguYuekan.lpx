@@ -1,14 +1,14 @@
 #!name = 咪咕悦看自动签到
 #!desc = 打开咪咕悦看自动抓取 Cookie，进入福利中心时自动完成每日签到（7 日阶梯 AI 豆）。领取动作需原生风控签名，仅签到可自动化。
 #!author = wxrjxb
-#!homepage = https://github.com/wxrjxb/migu-yuekan
+#!homepage = https://github.com/wxrjxb/Loon-Script
 #!tag = 签到
 #!loon_version = 3.5.0(983)
 
 [Script]
-request if ${url} ~= /^https?:\/\/n\.cmread\.com\//i then script("https://raw.githubusercontent.com/wxrjxb/migu-yuekan/main/JS/migu_capture.js") with tag="咪咕悦看·抓凭证", timeout=30
-response if ${url} ~= /^https?:\/\/n\.cmread\.com\/nap\/f\/ms\.activity\.currencyClockService\/queryUserCurrencyClock\.json/i then script("https://raw.githubusercontent.com/wxrjxb/migu-yuekan/main/JS/migu_autosign.js") with tag="咪咕悦看·自动签到", timeout=30
-cron "0 9 * * *" then script("https://raw.githubusercontent.com/wxrjxb/migu-yuekan/main/JS/migu_sign.js") with tag="咪咕悦看·签到兜底", timeout=60
+request if ${url} ~= /^https?:\/\/n\.cmread\.com\//i then script("https://raw.githubusercontent.com/wxrjxb/Loon-Script/main/JS/migu_capture.js") with tag="咪咕悦看·抓凭证", timeout=30
+response if ${url} ~= /^https?:\/\/n\.cmread\.com\/nap\/f\/ms\.activity\.currencyClockService\/queryUserCurrencyClock\.json/i then script("https://raw.githubusercontent.com/wxrjxb/Loon-Script/main/JS/migu_autosign.js") with tag="咪咕悦看·自动签到", timeout=30
+cron "0 9 * * *" then script("https://raw.githubusercontent.com/wxrjxb/Loon-Script/main/JS/migu_sign.js") with tag="咪咕悦看·签到兜底", timeout=60
 
 [MITM]
 hostname = n.cmread.com

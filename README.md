@@ -1,6 +1,6 @@
-# Migu-Yuekan 咪咕悦看自动签到
+# Loon-Script
 
-咪咕悦看（中国移动咪咕阅读，iOS `CMREAD_iPhone_V12.15.3`）福利中心「每日签到」自动签到脚本。
+咪咕悦看（中国移动咪咕阅读，iOS `CMREAD_iPhone_V12.15.3`）福利中心「每日签到」自动签到脚本，Loon 插件形式分发。
 
 # 免责声明 ：
 
@@ -14,7 +14,7 @@
 Loon → 配置 → 插件 → 订阅插件，粘贴以下 URL：
 
 ```
-https://raw.githubusercontent.com/wxrjxb/migu-yuekan/main/Plugin/Check-in/MiguYuekan.lpx
+https://raw.githubusercontent.com/wxrjxb/Loon-Script/main/Plugin/Check-in/MiguYuekan.lpx
 ```
 
 使用前确认：MITM 已开启，hostname 含 `n.cmread.com`，Loon CA 证书已安装并信任。
@@ -24,7 +24,7 @@ https://raw.githubusercontent.com/wxrjxb/migu-yuekan/main/Plugin/Check-in/MiguYu
 ## 目录结构
 
 ```
-migu-yuekan/
+Loon-Script/
 ├── Plugin/
 │   └── Check-in/
 │       └── MiguYuekan.lpx       Loon 插件（自动签到）
@@ -32,13 +32,14 @@ migu-yuekan/
 │   ├── migu_capture.js          http-request 抓 Cookie / dSDaipTi
 │   ├── migu_autosign.js         http-response 拦截签到接口 → 自动签到
 │   ├── migu_sign.js             cron / 手动兜底签到
-│   └── migu_monitor.js          状态监控
-├── Scripts/
-│   ├── ql_migu-yuekan.js        青龙面板定时监控
-│   ├── ql_migu_yuekan.py        青龙面板定时监控（Python）
-│   └── migu_yuekan_monitor.py   独立监控脚本
+│   ├── migu_monitor.js          状态监控
+│   └── ql_migu-yuekan.js        青龙面板定时监控
+├── Config/                       Loon 配置文件目录（.lcf，暂无）
+├── Rule/                         分流规则目录（.lsr，暂无）
 └── docs/
-    └── migu_yuekan_task.md      逆向分析文档
+    ├── migu_yuekan_task.md       逆向分析文档
+    ├── ql_migu_yuekan.py         青龙面板监控（Python）
+    └── migu_yuekan_monitor.py    独立监控脚本
 ```
 
 ## 逆向结论
@@ -75,6 +76,7 @@ migu-yuekan/
 * `.lpx` = Loon Plugin Extension，Loon 插件扩展
 * `.lsr` = Loon Shunt Rules，Loon 分流规则
 * `.lcf` = Loon Configuration File，Loon 配置文件
+* `.ltx` = Loon Task Extension，Loon 任务扩展
 
 ## 官方文档
 
