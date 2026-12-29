@@ -42,7 +42,7 @@ function post(url, form, cookie, ua) {
         "Cookie": cookie
       },
       body: body,
-      timeout: 15
+      timeout: 15000
     }, function (err, resp, data) {
       if (err) return resolve({ _err: String(err) });
       let j = null;
