@@ -36,19 +36,25 @@ https://raw.githubusercontent.com/wxrjxb/Loon-Script/main/Plugin/JDAssistant.lpx
 1. 打开京东 App 随便点几下（触发抓 ck），或登录/切号触发换票。
 2. 每天 07:25 自动跑校园签到 + 浏览领豆，结果推通知。
 
-## h5st 5.3 签名在 Loon 里的移植方案
+## h5st 5.3 签名在 Loon 里已跑通（补环境完成）
 
 京豆频道签到、农场等接口要 h5st，签名算法在 `assets/jdkit/payload/utils/h5st_5_3.js`（JS）里，流程：
 
 1. 加载京东签名库 `https://storage.360buyimg.com/webcontainer/main/js_security_v3_main_0.1.8.js`
 2. 先向 `cactus.jd.com/request_algo` 换正式令牌 tk03（本地 tk06 会被网关 403）
-3. body 先 SHA-256，再 `ParamsSignMain.sign({functionId, appid, body, client, clientVersion})` 产出 10 段 h5st
+3. body 先 SHA-256，再 `ParamsSignMain.signSync` 产出 10 段 h5st
 
-卡点：`js_security_v3_main_0.1.8.js` 需要浏览器环境（window/document/navigator/crypto.subtle/canvas），Loon 的 JSCore 没有 DOM。移植要内联签名库 + 手补环境桩，量大且容易被打 405（原 APK 正是因此才用真实 WebView 跑签名）。
+之前担心「JSCore 无 DOM、缺 crypto.subtle」会打 405，实测**全部能补**：
 
-两条路：
+- Loon JSCore 原生有 `crypto.getRandomValues`、`XMLHttpRequest`、`fetch`、`TextEncoder`、`atob`、`Uint8Array`（无 `crypto.subtle`，但签名库只用 getRandomValues，SHA-256 用纯 JS 内联实现）。
+- `window/navigator/document/screen/canvas` 桩用 `Object.defineProperty` 覆盖（Loon 的 navigator 是只读 getter，直接赋值会报 `Cannot set property`）。
+- 库是 IIFE，必须先补环境再加载。
 
-1. **Loon 里补环境**：把 `js_security_v3_main_0.1.8.js` 内联进 `jd_h5st.js`，补 `window/navigator/document/canvas/performance` 桩，`crypto.subtle` Loon 原生支持。可跑通部分 appId，但环境指纹缺失时网关会 405。
-2. **Loon 抓 ck → 推青龙**：Loon 只负责 MITM 抓 `pt_key` + 通知，真正跑任务交给有 Python 环境的青龙面板（直接跑 APK 里解出来的原版 jdkit）。这是京东脚本生态的标准玩法，稳定不 405。
+交付 `JS/jd_h5st.js`（247KB，内联签名库 + 补环境 + SHA-256 + 换 tk03），已在真实 Loon 隧道用 `loon_script_run` 验证成功，产出**带 tk03 的 h5st 5.3**（10 段完整）。
 
-签名 JS 原文已在逆向交付里：`jdkit_decrypted.zip/utils/h5st_5_3.js`、`farm_edge_sign.js`，可直接内联移植。
+用法（cron 脚本，`$argument` 传 JSON）：
+```json
+{"functionId":"findBeanSceneNew","appId":"ed9a2","appid":"signed_wh5_ihub","body":"{}","client":"apple","clientVersion":"16.1.50","pageUrl":"https://pro.m.jd.com/mall/active/xxx/index.html"}
+```
+
+下一步接具体任务（京豆频道签到 `findBeanSceneNew`/`bff_rightsCenter_interaction` 等）时，把 `jd_h5st.js` 的 `_signH5st` 内联进任务脚本即可，签名层不用再动。
