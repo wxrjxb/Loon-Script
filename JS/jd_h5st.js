@@ -218,18 +218,20 @@ async function _signH5st(input) {
     (window.ParamsSignMain || window.ParamsSignLite || window.ParamsSign);
   if (!Signer) throw new Error("签名库没有导出 ParamsSign*");
 
-  var signer = new Signer({ appId: appId, debug: false });
-  var signed = signer.signSync(params);
-  var deadline = Date.now() + 8000;
-  var h5st = "";
-  while (Date.now() < deadline) {
-    h5st = String(signed && signed.h5st ? signed.h5st : "");
-    var token = h5st.split(";")[3] || "";
-    if (token.indexOf("tk03") === 0) return h5st;
-    await _sleep(200);
-    signed = signer.signSync(params);
-  }
-  throw new Error("没有换到 tk03 令牌（8 秒超时），当前段4=" + (h5st.split(";")[3] || ""));
+  // 用 sign() 异步模式（带 onSign 回调），产出的段7 是 pjbMhj 前缀，与真机一致。
+  // signSync 会产出 of7r 段7，被网关判 code=402（风控）。
+  var signer = new Signer({
+    appId: appId,
+    debug: false,
+    preRequest: false,
+    onSign: function (t) { return t && t.code; },
+    onRequestTokenRemotely: function (t) { return t && t.code; },
+    onRequestToken: function (t) { return t && t.code; }
+  });
+  var out = await signer.sign(params);
+  var h5st = String(out && out.h5st ? out.h5st : "");
+  if (!h5st) throw new Error("sign() 没有返回 h5st");
+  return h5st;
 }
 
 // ===================== 5. 入口 =====================
