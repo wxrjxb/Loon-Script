@@ -1,18 +1,23 @@
 #!name = 京东任务助手
-#!desc = 京东校园签到+浏览领豆（免 h5st 签名，纯 JS 可跑通）。自动抓 pt_key 登录态，支持 appjmp 换票。京豆频道签到等 h5st 接口见仓库 JS/jd_h5st.js。
+#!desc = 京东校园签到(免h5st) + 京豆频道签到(h5st5.3) + 抓ck + 换票。京豆频道签到需在[Argument]填设备字段uuid/eid。
 #!author = wxrjxb
 #!homepage = https://github.com/wxrjxb/Loon-Script
 #!tag = 京东,签到
 #!loon_version = 3.5.0(983)
 
 [Argument]
-ck = input,,tag=京东Cookie,desc=手动填 pt_key=...;pt_pin=...（留空则用自动抓取的）
-ua = input,jdapp;iPhone;16.1.50;;;M/5.0;appBuild/171135;lang/zh_CN,tag=User-Agent,desc=京东 App UA，留空用默认
+ck = input,,tag=京东Cookie,desc=pt_key=...;pt_pin=...（留空自动抓）
+ua = input,jdapp;iPhone;16.1.50;;;M/5.0;appBuild/171135;lang/zh_CN,tag=User-Agent,desc=京东 App UA
+uuid = input,,tag=设备uuid,desc=京豆签到用，抓包里的 uuid
+eid = input,,tag=eid令牌,desc=京豆签到用，抓包里的 x-api-eid-token
+dmodel = input,iPhone16,tag=机型,desc=京豆签到用 d_model（无逗号）
+osver = input,18.0,tag=系统版本,desc=京豆签到用 osVersion
 
 [Script]
 request if ${url} ~= /^https?:\/\/(api\.m\.jd\.com|un\.m\.jd\.com)\//i then script("https://raw.githubusercontent.com/wxrjxb/Loon-Script/main/JS/jd_capture.js") with tag="京东·抓ck", timeout=10
 response if ${url} ~= /\/cgi-bin\/app\/appjmp/i then script("https://raw.githubusercontent.com/wxrjxb/Loon-Script/main/JS/jd_token.js") with tag="京东·换票", timeout=10
 cron "25 7 * * *" then script("https://raw.githubusercontent.com/wxrjxb/Loon-Script/main/JS/jd_campus.js") with tag="京东·校园签到", timeout=120
+cron "30 6 * * *" then script("https://raw.githubusercontent.com/wxrjxb/Loon-Script/main/JS/jd_bean_sign.js") with tag="京东·京豆频道签到", timeout=180
 
 [MITM]
 hostname = api.m.jd.com, un.m.jd.com
