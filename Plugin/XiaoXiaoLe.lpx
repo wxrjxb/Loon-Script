@@ -1,5 +1,4 @@
 #!name = 冲榜乐消消改分
-#!desc = 微信「冲榜乐消消」通关提交分数自动改写为自定义值（活动每周取最高分，改一次管一周）。在下方「分数」里填目标分即可。
 #!author = wxrjxb
 #!homepage = https://github.com/wxrjxb/Loon-Script
 #!tag = 改分
