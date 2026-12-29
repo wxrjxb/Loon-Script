@@ -381,7 +381,9 @@ async function _beanSignRun(cfg) {
 
   var q = await _signCheck(cfg);
   if (q._err) return { lines: ["查询失败: " + q._err], beans: 0 };
-  if (String(q.code) !== "0") return { lines: ["查询失败: " + (q.msg || q.message || q.code)], beans: 0 };
+  if (String(q.code) !== "0") {
+    return { lines: ["查询失败: " + (q.msg || q.message || q.code), "完整响应: " + JSON.stringify(q).slice(0, 400)], beans: 0 };
+  }
 
   var tasks = (q.data && q.data.signComponentInfoResult) || [];
   if (!Array.isArray(tasks)) tasks = [];
