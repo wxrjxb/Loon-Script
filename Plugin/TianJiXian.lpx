@@ -1,0 +1,15 @@
+#!name = 天际线缔造者改分
+#!desc = 拦截 score 请求改写 floors，linux.do 小游戏登顶
+#!author = wxrjxb
+#!homepage = https://github.com/wxrjxb/Loon-Script
+#!tag = 改分
+#!loon_version = 3.5.0(983)
+
+[Argument]
+floors=number,改写后的楼层数,200
+
+[Script]
+http-request ^https:\/\/builder\.game\.yeyanxiang\.cn\/api\/game\/score script-path=https://raw.githubusercontent.com/wxrjxb/Loon-Script/main/JS/tianjixian_score.js, tag=天际线缔造者改分
+
+[MITM]
+hostname = builder.game.yeyanxiang.cn
